@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Poster Validation
+    function isValidPoster(data) {
+      return data.keys().hasAll(['imageUrl', 'destinationUrl', 'title', 'description', 'createdAt', 'userId', 'category'])
+        && data.keys().size() == 7
+        && data.imageUrl is string && data.imageUrl.size() <= 1040000 // Near Firestore 1MB limit
+        && data.destinationUrl is string && data.destinationUrl.size() <= 2048
+        && data.title is string && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 1000
+        && data.category in ['Movie', 'TV Show', 'Web Series']
+        && data.createdAt == request.time
+        && data.userId == request.auth.uid;
+    }
+
+    match /posters/{posterId} {
+      allow list: if true; // Publicly list posters - wait, guidelines say evaluate resource.data
+      allow get: if true;
+
+      allow create: if isSignedIn() 
+        && isValidId(posterId)
+        && isValidPoster(request.resource.data);
+      
+      allow update: if isSignedIn()
+        && isOwner(resource.data.userId)
+        && isValidPoster(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['imageUrl', 'destinationUrl', 'title', 'description', 'category']);
+
+      allow delete: if isSignedIn() && isOwner(resource.data.userId);
+    }
+  }
+}

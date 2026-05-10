@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "Poster": {
+      "title": "Poster",
+      "description": "A curated poster with an image and a link.",
+      "type": "object",
+      "properties": {
+        "imageUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "The URL of the poster image."
+        },
+        "destinationUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "The destination URL the poster links to."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the poster."
+        },
+        "description": {
+          "type": "string",
+          "description": "Brief description of the poster."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the poster was created."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who created the poster."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Movie", "TV Show", "Web Series"],
+          "description": "The category of the poster."
+        }
+      },
+      "required": ["imageUrl", "destinationUrl", "title", "createdAt", "userId", "category"]
+    }
+  },
+  "firestore": {
+    "/posters/{posterId}": {
+      "schema": "Poster",
+      "description": "Collection of all posters."
+    }
+  }
+}
